@@ -1,0 +1,36 @@
+# Frozen project settings. Change only before the plan-frozen tag.
+
+seasons:
+  mlb_training: [2020, 2021, 2022, 2023, 2024, 2025, 2026]
+  aaa_all: [2023, 2024, 2025, 2026]
+  aaa_development: [2023, 2024]
+  aaa_locked_test: 2025
+  aaa_forward_test: 2026
+
+folds:
+  n_folds: 5
+  seed: 20261205
+  assignment_file: data/processed/pitcher_folds.parquet
+
+population:
+  min_aaa_pitches: null        # TO DECIDE
+  max_prior_mlb_ip: 0          # 0 = pre-debut only; TO DECIDE
+
+arsenal_score:
+  depth_min_usage: 0.08        # proposed
+  scale_mean: 100
+
+outcomes:
+  mlb_window_bf: 150
+  stuck_window_team_games: 162
+
+selection:
+  ipw_trim_percentile: 99      # proposed
+
+success:
+  primary_metric: mlb_kbb_first150_season_rel_park_adj
+  min_improvement: null        # TO DECIDE
+
+scouting_list:
+  reliability_target: null     # TO DECIDE
+  ranking_margin: null         # TO DECIDE

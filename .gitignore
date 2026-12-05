@@ -1,0 +1,28 @@
+# Data (local only)
+data/raw/
+data/interim/
+data/processed/
+*.parquet
+*.csv
+!data/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Model artifacts
+models_out/
+*.pkl
+*.joblib
