@@ -25,6 +25,7 @@ src/
   features/      Park/level adjustments, pitch features, arsenal rollups
   models/        Stuff model, Arsenal Score, call-up model
   evaluation/    Validation, stabilization, bootstrap
+tests/           Offline smoke tests (fake responses, no network)
 ```
 
 ## Data sources
@@ -41,5 +42,35 @@ The analysis plan is committed and tagged before any validation is run. The 2025
 ## Setup
 
 ```bash
+conda create -n aaa python=3.11 -y
+conda activate aaa
 pip install -r requirements.txt
+python tests/test_step0_offline.py   # offline smoke test, no network
 ```
+
+## Step 0: pull and audit the data
+
+Run from the repo root, in this order. Every pull is resumable: if one stops, run the same command again and it picks up where it left off. All pulls share one dated snapshot (`data/raw/CURRENT_SNAPSHOT`).
+
+```bash
+# 1. Schedules and teams (seconds)
+python -m src.data.pull_statsapi schedule --levels mlb,aaa --seasons 2020-2026
+python -m src.data.pull_statsapi teams    --levels mlb,aaa --seasons 2020-2026
+
+# 2. Savant pitch data, one request per game date (the long part)
+python -m src.data.pull_savant --level aaa --seasons 2023-2026
+python -m src.data.pull_savant --level mlb --seasons 2020-2026
+
+# 3. Combine daily files into one Parquet table per level-season
+python -m src.data.build_tables --level aaa --seasons 2023-2026
+python -m src.data.build_tables --level mlb --seasons 2020-2026
+
+# 4. Player info (needs step 3) and transactions
+python -m src.data.pull_statsapi people
+python -m src.data.pull_statsapi transactions --start 2022-01-01
+
+# 5. Audit -> docs/audit/step0_audit.md
+python -m src.data.audit_step0
+```
+
+Expect roughly 2,000 Savant requests in total and about 1 GB of raw files. Run time depends on Savant's response speed; budget a few hours and leave it running.
