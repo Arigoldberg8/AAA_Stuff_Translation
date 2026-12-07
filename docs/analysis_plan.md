@@ -1,6 +1,6 @@
 # Analysis Plan
 
-**Status: DRAFT.** Items marked **TO DECIDE** must be filled in before this file is tagged `plan-frozen`. Nothing touches the 2025 Triple-A cohort until then.
+**Status: DRAFT.** Items marked **TO DECIDE** must be filled in before this file is tagged `plan-frozen`. No MLB performance outcome of a study-sample pitcher is looked at until the locked test is run.
 
 ## 1. Question
 
@@ -14,12 +14,22 @@
 
 ## 2. Population and cohorts
 
-- **Unit:** pitcher-season in Triple-A.
-- **Population:** pre-debut pitchers with at least **TO DECIDE** Triple-A pitches in the season. Exclude MLB rehab assignments and position players pitching.
-- **Scope option (TO DECIDE):** pre-debut only, or also pitchers with fewer than ~30 MLB innings (prior MLB time then becomes a feature).
-- **Development cohorts:** Triple-A 2023, 2024.
-- **Locked test 1:** Triple-A 2025. Opened once, at the end of v1.
+- **Unit:** one MLB outcome (a debut or a return stint), paired with the pitcher's Triple-A season just before it.
+- **Population, as of the first day of each Triple-A season:**
+  - **Pre-debut:** no MLB debut yet.
+  - **Light MLB:** debuted in 2020 or later (the start of our MLB data) with at most 130 MLB batters faced (about 30 innings) before the season. Their prior MLB K%, BB% and batters faced are included in the results-only baseline, plus a group indicator.
+  - **Excluded:** everyone else (established MLB pitchers), MLB rehab outings, position players pitching.
+- **Minimum:** 300 usable Triple-A pitches before the as-of date (debut for pre-debut pitchers, the first MLB game after season start for light-MLB pitchers).
+- **Counting rules:**
+  - Each MLB outcome counts once, assigned to the pitcher's last Triple-A season before it.
+  - A pitcher can have two outcomes (a debut, then a return), so tests and intervals are clustered by pitcher.
+- **No development cohort.** Every Triple-A-to-MLB outcome is held for the locked test. Choices that would otherwise be tuned on outcomes are made without them:
+  - **Rehearsal:** the full pipeline (stuff model, Arsenal Score, shrinkage, comparison, bootstrap) is run end to end on MLB-only data: predict a pitcher's next-season MLB K-BB% from his current MLB season (2021–25). This catches bugs and checks the machinery without touching study outcomes.
+  - **Offset decision** (apply level offsets or not) and other Triple-A-side choices: made with the same-period Triple-A split, which needs no MLB outcomes.
+- **Locked test 1:** Triple-A 2023–25 (about 385 outcomes: about 300 pre-debut, 85 light MLB). Opened once, at the end of v1. Results are also reported for each season separately.
 - **Locked test 2 (forward):** Triple-A 2026. List committed before 2027 Opening Day, graded after the 2027 season.
+- **Secondary analysis:** pre-debut pitchers only (about 300 outcomes; detects about a 7–8% gain).
+- Design chosen from the power analysis in `docs/analysis/step1_report.md` (Section 6).
 
 ## 3. Data
 
@@ -70,13 +80,13 @@ Zone rate, edge rate, walk rate. Full command model deferred to v2.
 | Same-period split: Triple-A odd-game stuff → even-game results | All Triple-A pitchers | Selection-free. Cleanest test |
 | First half → second half Triple-A | Pitchers still in Triple-A | Weighted for remaining in Triple-A |
 | Debut (monthly-snapshot hazard model) | All | v1: simple version; v2: full hazard model |
-| MLB K-BB% over first 150 BF, season-relative, park-adjusted | Debuted | **Primary** |
-| MLB xwOBA allowed, first 150 BF | Debuted | Secondary |
+| MLB K-BB% over the first 150 BF of the outcome stint (debut or return), season-relative, park-adjusted | Pitchers with an MLB outcome | **Primary** |
+| MLB xwOBA allowed, same window | Pitchers with an MLB outcome | Secondary |
 | Stuck: active-roster days in first 162 team games after debut (IL days excluded) | Debut cohorts with full follow-up | v2. Flag September debuts |
 
 ## 9. Selection correction
 
-- Call-up model uses only information available before the call-up: Triple-A stuff, results, age, role, organization, parent-club record. Predicted out-of-fold.
+- Call-up model uses only information available before the call-up: Triple-A stuff, results, age, role, organization, parent-club record. Predicted out-of-fold. It uses whether and when pitchers were called up, never how they performed in MLB, so it can be fit before the locked test is opened.
 - **Main approach:** shrink each pitcher's MLB window stats toward the season's rookie average, then equal weight per pitcher × inverse probability weight.
 - **Sensitivity:** precision weights (by BF); unweighted.
 - IPW trimmed at the **TO DECIDE (proposed: 99th)** percentile; check overlap between debuted and non-debuted.
@@ -85,25 +95,27 @@ Zone rate, edge rate, walk rate. Full command model deferred to v2.
 
 ## 10. Validation and success criteria
 
-- **Comparison:** stuff only vs results only vs both. The results-only baseline gets the same park adjustments, shrinkage and as-of dates, and includes K%, BB%, whiff%, CSW%, age, role.
-- **Primary success criterion:** combined model reduces out-of-sample error on the primary outcome vs results-only by at least **TO DECIDE** and the pitcher-bootstrap 95% CI on the improvement excludes zero.
-- **Robustness:** direction must agree across weighted/unweighted, the same-period split, and each development cohort. Disagreement is reported as fragility.
+- **Comparison:** stuff only vs results only vs both. The results-only baseline gets the same park adjustments, shrinkage and as-of dates, and includes K%, BB%, whiff%, CSW%, age, role, and (for light-MLB pitchers) prior MLB K%, BB% and batters faced.
+- **Primary success criterion:** on the 2023–25 locked test, the combined model reduces out-of-sample squared error on the primary outcome vs results-only by at least **6.5%**, and the pitcher-clustered bootstrap 95% CI on the improvement excludes zero. 6.5% is the smallest gain this design detects with 80% power (step 1 report).
+- **Robustness:** direction must agree across weighted/unweighted, the same-period split, 2023, 2024 and 2025 separately, and pre-debut only. Disagreement is reported as fragility.
 - **Secondary checks:** MLB stuff grades vs FanGraphs Stuff+; stabilization (Arsenal Score vs K-BB%); stuck model AUC/Brier (v2).
-- **Power check:** before freezing, estimate detectable improvement given 2025 cohort size.
+- **Power check:** done (step 1 report), with outcome reliability estimated only from MLB debuts outside the Triple-A pool. Disclosure: an earlier draft computed it on all 2020+ debuts, which included study pitchers; only the aggregate reliability, mean and SD of K-BB% were seen, nothing linking outcomes to predictors.
 
 ## 11. Leakage rules
 
 1. One pitcher-level fold assignment, saved to file, used by every model.
 2. Time-ordered training (Section 5).
-3. Triple-A features use only pitches thrown before the as-of date (debut date for debuted pitchers; snapshot date in the hazard model).
+3. Triple-A features use only pitches thrown before the as-of date (debut date for pre-debut pitchers; first MLB game after season start for light-MLB pitchers; snapshot date in the hazard model).
 4. No post-call-up variables (MLB role, MLB pitch mix, MLB velocity) as controls in the primary test.
 5. Hyperparameters tuned inside training folds only.
 6. Adjustment models fit without MLB outcomes.
 7. Stabilization splits by odd/even games, not pitches.
+8. The stuff model and Arsenal Score weights never train on a study-sample pitcher's own MLB pitches (pitcher-grouped folds), because his MLB pitches after the call-up are his outcome.
+9. Nothing in the study sample's MLB performance is read until the locked test: no summaries, plots or spot checks.
 
 ## 12. Scouting output (v3)
 
-- Pre-debut 2026 Triple-A pitchers above the minimum pitch count (set from the stabilization analysis, reliability ≈ **TO DECIDE**).
+- Pre-debut and light-MLB 2026 Triple-A pitchers above the minimum pitch count (set from the stabilization analysis, reliability ≈ **TO DECIDE**).
 - Ranked by probability that shrunk stuff exceeds shrunk results by more than **TO DECIDE**.
 - Game-level bootstrap intervals; percentiles within role (starter/reliever by share of games started).
 - Committed and tagged before 2027 Opening Day.
@@ -111,9 +123,10 @@ Zone rate, edge rate, walk rate. Full command model deferred to v2.
 
 ## 13. Decisions to finalize before `plan-frozen`
 
-- [ ] Minimum Triple-A pitches for inclusion
-- [ ] Scope: pre-debut only vs < ~30 MLB IP
-- [ ] Primary improvement threshold
+- [x] Minimum Triple-A pitches for inclusion: 300
+- [x] Scope: pre-debut + light MLB (at most 130 MLB batters faced, debut 2020 or later)
+- [x] Cohorts: no development cohort; lock 2023–25; MLB-only rehearsal; forward test 2026
+- [x] Primary improvement threshold: 6.5% reduction in squared error
 - [ ] Depth usage cutoff
 - [ ] IPW trim percentile
 - [ ] Reliability target for the scouting-list minimum

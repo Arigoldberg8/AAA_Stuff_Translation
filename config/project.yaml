@@ -3,9 +3,15 @@
 seasons:
   mlb_training: [2020, 2021, 2022, 2023, 2024, 2025, 2026]
   aaa_all: [2023, 2024, 2025, 2026]
-  aaa_development: [2023, 2024]
-  aaa_locked_test: 2025
+  aaa_development: []          # none: no study-sample MLB outcomes are looked at before the locked test
+  aaa_locked_test: [2023, 2024, 2025]
   aaa_forward_test: 2026
+
+rehearsal:
+  # full-pipeline dry run that never touches the study sample's MLB outcomes:
+  # predict an MLB pitcher's next-season K-BB% from his current MLB season
+  data: mlb_only
+  seasons: [2021, 2022, 2023, 2024, 2025]
 
 folds:
   n_folds: 5
@@ -13,8 +19,10 @@ folds:
   assignment_file: data/processed/pitcher_folds.parquet
 
 population:
-  min_aaa_pitches: null        # TO DECIDE
-  max_prior_mlb_ip: 0          # 0 = pre-debut only; TO DECIDE
+  min_aaa_pitches: 300         # usable Triple-A pitches before the as-of date
+  include_light_mlb: true      # pre-debut + light MLB
+  light_mlb_max_bf: 130        # about 30 innings, MLB batters faced before the season
+  light_mlb_min_debut: "2020-07-23"   # start of our MLB data
 
 arsenal_score:
   depth_min_usage: 0.08        # proposed
@@ -29,7 +37,7 @@ selection:
 
 success:
   primary_metric: mlb_kbb_first150_season_rel_park_adj
-  min_improvement: null        # TO DECIDE
+  min_improvement: 0.065       # reduction in out-of-sample squared error vs results-only
 
 scouting_list:
   reliability_target: null     # TO DECIDE

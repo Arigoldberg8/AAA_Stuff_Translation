@@ -74,3 +74,15 @@ python -m src.data.audit_step0
 ```
 
 Expect roughly 2,000 Savant requests in total and about 1 GB of raw files. Run time depends on Savant's response speed; budget a few hours and leave it running.
+
+## Step 1: clean, relabel, level offsets, sample size
+
+Takes a few minutes. Writes `data/processed/` (local only) and `docs/analysis/step1_report.md`.
+
+```bash
+python -m src.features.clean            # exclusions, rehab flags, derived traits, roles
+python -m src.features.reclassify       # slider/sweeper relabel at both levels
+python -m src.features.level_offsets    # MLB minus Triple-A shape shifts
+python -m src.evaluation.scope_power    # sample sizes, outcome reliability, power
+python -m src.evaluation.report_step1   # -> docs/analysis/step1_report.md
+```

@@ -78,6 +78,8 @@ def coverage(tables):
     sched = pd.read_parquet(sched_path)
     today = dt.date.today().isoformat()
     sched = sched[~sched["status"].isin(["Cancelled", "Postponed"]) & (sched["official_date"] <= today)]
+    # made-up and suspended games can appear more than once under the same game_pk
+    sched = sched.sort_values("official_date").drop_duplicates("game_pk", keep="last")
     by_season, by_venue = [], []
     for level, season, f in tables:
         df, have = _read(f, ["game_pk"] + SPIN_FIELDS)
