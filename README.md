@@ -86,3 +86,12 @@ python -m src.features.level_offsets    # MLB minus Triple-A shape shifts
 python -m src.evaluation.scope_power    # sample sizes, outcome reliability, power
 python -m src.evaluation.report_step1   # -> docs/analysis/step1_report.md
 ```
+
+## Step 2a: park-neutral pitch features
+
+About two minutes. Writes `data/processed/features_<level>_<season>.parquet` and `docs/analysis/step2a_features.md`.
+
+```bash
+python -m src.features.build_features
+python -m src.evaluation.report_step2a
+```
