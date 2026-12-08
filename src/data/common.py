@@ -125,9 +125,9 @@ def md_table(df, floatfmt: str = "{:.3f}", max_rows: int | None = None) -> str:
         df = df.head(max_rows)
     cols = [str(c) for c in df.columns]
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
-    for _, row in df.iterrows():
+    for row in df.itertuples(index=False):  # itertuples keeps each column's own type
         cells = []
-        for v in row.tolist():
+        for v in row:
             if isinstance(v, float):
                 cells.append("" if pd.isna(v) else floatfmt.format(v))
             elif v is None or (not isinstance(v, str) and pd.isna(v)):

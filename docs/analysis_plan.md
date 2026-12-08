@@ -53,11 +53,14 @@
 
 ## 5. Stuff model
 
-- **Training data:** MLB only.
-- **Targets:** whiff per swing; damage on contact (xwOBAcon). Combined with count-based run values. No called-strike targets.
-- **Features:** velocity, induced vertical break, horizontal break (mirrored to arm-side/glove-side), spin, spin axis deviation (observed vs movement-inferred), extension, release height/side, arm angle, location-adjusted vertical approach angle, differences from primary fastball, batter same/opposite hand.
-- **Model:** XGBoost, separate for fastballs, breaking balls, offspeed.
-- **Time ordering:** Triple-A season *t* is graded by a model trained only on MLB data through season *t*.
+- **Training data:** MLB pitches only (2020 onward), excluding every study-sample pitcher (locked and forward tests).
+- **Targets (swings only, bunts excluded):** P(whiff | swing), P(foul | contact), expected xwOBA on balls in play. No called-strike targets.
+- **Combination:** the three predictions are combined into expected runs per swing using MLB run values by count (whiff, foul, and ball in play as a function of xwOBA), averaged over the MLB count mix so a grade doesn't depend on the count. Run values come from MLB seasons through the cutoff, excluding study pitchers.
+- **Scale (Stuff+):** 100 = average MLB pitcher-pitch type in the cutoff season (100+ pitches), 10 = one SD, higher = better for the pitcher.
+- **Features (park-neutral):** velocity, induced vertical break, horizontal break (mirrored to arm side), spin, spin axis deviation (observed minus movement-inferred), extension, release height and side, arm angle, location-adjusted vertical approach angle, differences from the primary fastball (velocity, horizontal and vertical break, spin, axis deviation), batter same/opposite hand. No pitch location.
+- **Model:** XGBoost, one per pitch family (fastball, cutter, breaking, offspeed) and target. Fixed hyperparameters; number of trees by early stopping on a pitcher-grouped 10% of the training data. At most 600,000 training rows per model.
+- **Time rule, both levels:** for cutoff season *t* and fold *k*, models train on MLB seasons through *t* minus fold *k*, and grade season-*t* pitches of fold-*k* pitchers at both levels. Every MLB grade is out of fold; every grade for season *t* uses only data through *t*.
+- **Triple-A versions:** each Triple-A pitch is graded with its park-neutral traits as measured ("raw") and with the MLB-minus-Triple-A level offsets added ("offset"). The same-period Triple-A split decides which one the study uses.
 
 ## 6. Arsenal Score
 
@@ -112,6 +115,7 @@ Zone rate, edge rate, walk rate. Full command model deferred to v2.
 7. Stabilization splits by odd/even games, not pitches.
 8. The stuff model and Arsenal Score weights never train on a study-sample pitcher's own MLB pitches (pitcher-grouped folds), because his MLB pitches after the call-up are his outcome.
 9. Nothing in the study sample's MLB performance is read until the locked test: no summaries, plots or spot checks.
+10. Level offsets, run values and Stuff+ scaling are estimated without study-sample pitchers.
 
 ## 12. Scouting output (v3)
 

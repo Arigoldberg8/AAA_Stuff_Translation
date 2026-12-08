@@ -95,3 +95,15 @@ About two minutes. Writes `data/processed/features_<level>_<season>.parquet` and
 python -m src.features.build_features
 python -m src.evaluation.report_step2a
 ```
+
+## Step 2b: stuff model
+
+Re-run the level offsets first (they now leave out study pitchers), then the stuff model. The full run trains about 420 models (7 cutoff seasons x 5 folds x 4 pitch families x 3 targets); budget about an hour. It is resumable: rerun the same command and it skips finished pieces.
+
+```bash
+python -m src.features.level_offsets
+python -m src.evaluation.report_step1          # refresh offsets in the step 1 report
+python -m src.models.folds
+caffeinate -i python -m src.models.stuff_model
+python -m src.evaluation.report_step2b         # -> docs/analysis/step2b_stuff_model.md
+```

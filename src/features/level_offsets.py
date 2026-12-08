@@ -7,6 +7,9 @@ cell-level differences (MLB minus Triple-A), with a 95% interval from a
 bootstrap that resamples pitchers, by pitch family and by the pitcher's
 Triple-A role that season.
 
+Study-sample pitchers (locked and forward tests) are left out, since their MLB
+pitches come after their call-up and belong to their outcomes.
+
 These offsets are descriptive here. Whether to add them to Triple-A traits
 before grading is decided in the modeling step, by checking which version
 predicts better on the development cohorts.
@@ -43,6 +46,11 @@ def load_cells() -> pd.DataFrame:
                 d = pd.read_parquet(f, columns=cols)
                 parts.append(d[d["usable"]])
     d = pd.concat(parts, ignore_index=True)
+    # study-sample pitchers' MLB pitches belong to their outcomes; keep them out
+    study = PROCESSED / "study_sample.parquet"
+    if study.exists():
+        s = pd.read_parquet(study, columns=["pitcher", "split"])
+        d = d[~d["pitcher"].isin(s.loc[s["split"].isin(["lock", "forward"]), "pitcher"])]
     d["month"] = d["game_date"].str[:7]
     keys = ["pitcher", "season", "month", "pitch_type_clean"]
     means = d.groupby(keys + ["family", "level"])[TRAITS].mean()
