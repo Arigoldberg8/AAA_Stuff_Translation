@@ -60,17 +60,27 @@
 - **Features (park-neutral):** velocity, induced vertical break, horizontal break (mirrored to arm side), spin, spin axis deviation (observed minus movement-inferred), extension, release height and side, arm angle, location-adjusted vertical approach angle, differences from the primary fastball (velocity, horizontal and vertical break, spin, axis deviation), batter same/opposite hand. No pitch location.
 - **Model:** XGBoost, one per pitch family (fastball, cutter, breaking, offspeed) and target. Fixed hyperparameters; number of trees by early stopping on a pitcher-grouped 10% of the training data. At most 600,000 training rows per model.
 - **Time rule, both levels:** for cutoff season *t* and fold *k*, models train on MLB seasons through *t* minus fold *k*, and grade season-*t* pitches of fold-*k* pitchers at both levels. Every MLB grade is out of fold; every grade for season *t* uses only data through *t*.
-- **Triple-A versions:** each Triple-A pitch is graded with its park-neutral traits as measured ("raw") and with the MLB-minus-Triple-A level offsets added ("offset"). The same-period Triple-A split decides which one the study uses.
+- **Triple-A versions:** each Triple-A pitch is graded with its park-neutral traits as measured ("raw") and with the MLB-minus-Triple-A level offsets added ("offset").
+- **Offset decision (pre-registered, no outcomes used).** The question is which version makes a pitch's Triple-A grade match the grade the same pitch gets in MLB.
+  - Cells: non-study pitchers, same season (2023–26), month and cleaned pitch type, at least 15 usable pitches at each level.
+  - Cross-fitting: for each fold *k*, offsets are re-estimated from cells of pitchers outside fold *k*, and fold-*k* pitchers' Triple-A pitches are re-graded with those offsets by the same fold-*k* models that graded their MLB pitches.
+  - Metric: weighted mean squared difference between a cell's MLB Stuff+ and its Triple-A Stuff+, weight = 1 / (1/n_aaa + 1/n_mlb).
+  - Rule: use the offset version if its cross-fitted error is lower than the raw version's; otherwise raw. Bias, correlation and a pitcher-bootstrap interval on the difference are reported.
+  - (This replaces the earlier idea of deciding with the same-period Triple-A split, which keeps its role as a validation check and stays unread until the locked test.)
 
 ## 6. Arsenal Score
 
-- **Grades by side:** every pitch graded as if thrown to a RHH and to a LHH; weighted by usage against each side (usage shrunk toward overall mix for small samples).
-- **Components (per side):** usage-weighted mean grade; best pitch; second-best pitch; depth = number of pitches graded above average with usage of at least **TO DECIDE (proposed: 8%)**.
-- **Weights:** ridge regression on standardized components, fit on MLB pitcher-seasons. Components from odd-numbered games, target = season-relative, park-adjusted K-BB% in even-numbered games. Fit separately for starters and relievers. Same folds and time ordering as the stuff model.
-- **Scale:** 100 = average.
-- **Overall score:** vs-RHH and vs-LHH scores weighted by MLB exposure share for the pitcher's handedness.
-- **Also reported:** platoon gap; weaker-side score.
-- **Shrinkage:** empirical Bayes toward the Triple-A average, based on pitch count.
+- **Pitch grades by batter side:** a pitcher's grade for each pitch type is the mean Stuff+ of the pitches he actually threw to right-handed and to left-handed batters (the stuff model already accounts for same vs opposite hand). Shrinkage (k = 50 pitches): the overall grade for a pitch is shrunk toward the MLB average for that pitch type that season, and each side's grade is shrunk toward the pitcher's overall grade for that pitch. (Changed from grading every pitch twice as if thrown to each side: that needed models that weren't saved for 2020–22, and usage already comes from actual pitches.)
+- **Usage by side:** share of pitches thrown to that side.
+- **Components (per side):**
+  - usage-weighted mean grade;
+  - best and second-best grade among pitches thrown at least 8% of the time (second-best = 80 when fewer than two pitches qualify);
+  - depth = number of pitches thrown at least 8% of the time and graded above their pitch type's MLB average.
+- **Overall components:** side components weighted by the MLB share of pitches to right- and left-handed batters for the pitcher's throwing hand that season. A side with no pitches takes the other side's components.
+- **Weights:** ridge regression on standardized overall components, fit separately for starters and relievers, on non-study MLB pitcher-seasons with at least 300 pitches in odd-numbered games and 50 batters faced in even-numbered games. Components come from odd games; target = K-BB% in even games minus the season's league K-BB% (league average computed without study pitchers); weighted by even-game batters faced. Ridge strength chosen by pitcher-grouped 5-fold CV (weights normalized to mean 1). A role with fewer than 100 training rows uses a model fit on both roles. **Time rule:** weights for season *t* use MLB seasons through *t* only. Deviation: the target is not park-adjusted in v1 (park effects on K-BB% are small); revisit when results park factors are built.
+- **Scale:** 100 + 10 × (prediction − mean) / SD, over that cutoff's MLB training rows.
+- **Triple-A:** components use only pre-outcome pitches (the as-of rule) and the pitcher's Triple-A role that season.
+- **Also reported:** side scores (weights applied to each side's components), platoon gap (vs RHH minus vs LHH), weaker-side score, and a pitch-type-relative Stuff+ for display (100 + 10 × (grade − pitch-type mean) / pitch-type SD, MLB that season).
 
 ## 7. Command (v1 proxies)
 
@@ -101,7 +111,8 @@ Zone rate, edge rate, walk rate. Full command model deferred to v2.
 - **Comparison:** stuff only vs results only vs both. The results-only baseline gets the same park adjustments, shrinkage and as-of dates, and includes K%, BB%, whiff%, CSW%, age, role, and (for light-MLB pitchers) prior MLB K%, BB% and batters faced.
 - **Primary success criterion:** on the 2023–25 locked test, the combined model reduces out-of-sample squared error on the primary outcome vs results-only by at least **6.5%**, and the pitcher-clustered bootstrap 95% CI on the improvement excludes zero. 6.5% is the smallest gain this design detects with 80% power (step 1 report).
 - **Robustness:** direction must agree across weighted/unweighted, the same-period split, 2023, 2024 and 2025 separately, and pre-debut only. Disagreement is reported as fragility.
-- **Secondary checks:** MLB stuff grades vs FanGraphs Stuff+; stabilization (Arsenal Score vs K-BB%); stuck model AUC/Brier (v2).
+- **Secondary checks:** MLB stuff grades vs FanGraphs Stuff+; stuck model AUC/Brier (v2).
+- **Stabilization (descriptive, Triple-A only):** for N = 100, 200, 300, 400, 600 and 800 pitches, take pitcher-seasons with at least N pre-outcome pitches in both odd- and even-numbered games, use the first N pitches of each half, and report the correlation between halves for Arsenal Score, usage-weighted Stuff+, whiff rate per swing and K-BB% (plate appearances ending on those pitches).
 - **Power check:** done (step 1 report), with outcome reliability estimated only from MLB debuts outside the Triple-A pool. Disclosure: an earlier draft computed it on all 2020+ debuts, which included study pitchers; only the aggregate reliability, mean and SD of K-BB% were seen, nothing linking outcomes to predictors.
 
 ## 11. Leakage rules
@@ -131,7 +142,7 @@ Zone rate, edge rate, walk rate. Full command model deferred to v2.
 - [x] Scope: pre-debut + light MLB (at most 130 MLB batters faced, debut 2020 or later)
 - [x] Cohorts: no development cohort; lock 2023–25; MLB-only rehearsal; forward test 2026
 - [x] Primary improvement threshold: 6.5% reduction in squared error
-- [ ] Depth usage cutoff
+- [x] Depth usage cutoff: 8%
 - [ ] IPW trim percentile
 - [ ] Reliability target for the scouting-list minimum
 - [ ] Ranking margin for the scouting list

@@ -25,8 +25,14 @@ population:
   light_mlb_min_debut: "2020-07-23"   # start of our MLB data
 
 arsenal_score:
-  depth_min_usage: 0.08        # proposed
+  depth_min_usage: 0.08
+  shrink_pitches: 50
+  second_best_floor: 80
+  min_odd_pitches: 300         # MLB training rows for the weights
+  min_even_bf: 50
+  ridge_alphas: [0.1, 1, 10, 100, 1000, 10000]
   scale_mean: 100
+  scale_sd: 10
 
 outcomes:
   mlb_window_bf: 150

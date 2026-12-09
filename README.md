@@ -107,3 +107,14 @@ python -m src.models.folds
 caffeinate -i python -m src.models.stuff_model
 python -m src.evaluation.report_step2b         # -> docs/analysis/step2b_stuff_model.md
 ```
+
+## Step 3: offset decision, Arsenal Score, stabilization
+
+Under a minute each. Writes `data/processed/offset_decision.json`, `data/processed/arsenal/` and `docs/analysis/step3_report.md`.
+
+```bash
+python -m src.evaluation.offset_decision   # raw vs offset Triple-A grades (pre-registered rule)
+python -m src.models.arsenal               # Arsenal Score weights and scores
+python -m src.evaluation.stabilization     # reliability by pitch count
+python -m src.evaluation.report_step3
+```
