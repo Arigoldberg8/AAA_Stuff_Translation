@@ -7,9 +7,13 @@ This project grades Triple-A arsenals with a stuff model trained on MLB pitches,
 ## Status
 
 - [x] Repository set up
+- [x] Step 0: data pull and audits
+- [x] Steps 1-3: cleaning, level offsets, stuff model, Arsenal Score, stabilization
+- [x] Step 4: results-only baseline (context-adjusted Triple-A stat lines)
+- [ ] Step 5: call-up model and selection weights
+- [ ] Step 6: MLB-only rehearsal
 - [ ] Analysis plan frozen (`docs/analysis_plan.md`, tagged `plan-frozen`)
-- [ ] Step 0: data pull and audits
-- [ ] v1: stuff model, Arsenal Score, stabilization, validation
+- [ ] v1 locked test: Triple-A 2023-25
 - [ ] v2: call-up hazard model, "stuck" outcome, command model, failure analysis
 - [ ] v3: 2026 Triple-A list committed before 2027 Opening Day, graded after 2027
 
@@ -37,7 +41,7 @@ Raw pulls are saved as dated snapshots and never overwritten. Savant revises pit
 
 ## Pre-registration
 
-The analysis plan is committed and tagged before any validation is run. The 2025 Triple-A cohort is held out until the end of v1, and the 2026 list is committed before the 2027 season starts.
+The analysis plan is committed and tagged before any validation is run. The 2023-25 Triple-A cohorts are held out until the end of v1, and the 2026 list is committed before the 2027 season starts.
 
 ## Setup
 
@@ -108,13 +112,18 @@ caffeinate -i python -m src.models.stuff_model
 python -m src.evaluation.report_step2b         # -> docs/analysis/step2b_stuff_model.md
 ```
 
-## Step 3: offset decision, Arsenal Score, stabilization
+## Step 3 and 4: offset decision, results baseline, Arsenal Score
 
-Under a minute each. Writes `data/processed/offset_decision.json`, `data/processed/arsenal/` and `docs/analysis/step3_report.md`.
+About five minutes in total. Run in this order: the Arsenal Score's target uses the context adjustment. Writes `data/processed/offset_decision.json`, `data/processed/results/`, `data/processed/arsenal/` and the step 3 and step 4 reports in `docs/analysis/`.
 
 ```bash
+python tests/test_step4_offline.py         # known park effects recovered, study pitchers refused
 python -m src.evaluation.offset_decision   # raw vs offset Triple-A grades (pre-registered rule)
+python -m src.features.results_context     # park factors and context for results (the slow one)
+python -m src.features.results_baseline    # adjusted, shrunk stat lines, as-of dates applied
 python -m src.models.arsenal               # Arsenal Score weights and scores
 python -m src.evaluation.stabilization     # reliability by pitch count
+python -m src.evaluation.success_rule      # simulated pass rates for the success rule
 python -m src.evaluation.report_step3
+python -m src.evaluation.report_step4
 ```

@@ -12,12 +12,15 @@ section 6):
      graded above their pitch type's MLB average. Overall components weight the
      two sides by the MLB share of pitches to each side for the pitcher's hand.
   3. Weights: ridge regression by role (SP/RP) on non-study MLB pitcher-seasons:
-     components from odd-numbered games -> K-BB% in even-numbered games minus the
-     league rate. Time rule: weights for season t use MLB seasons through t.
+     components from odd-numbered games -> K-BB% in even-numbered games, adjusted
+     for context (parks, batters, month) and relative to the league rate (step 4a).
+     Time rule: weights for season t use MLB seasons through t.
   4. Scale: 100 + 10 x (prediction - mean) / SD over that cutoff's MLB rows.
 
 Triple-A uses only pre-outcome pitches, graded with the version chosen in
-data/processed/offset_decision.json, and the pitcher's Triple-A role.
+data/processed/offset_decision.json, and the pitcher's role over those same
+pre-outcome games. Pitch-type averages and platoon exposure leave out study
+pitchers. Needs src.features.results_context to have run.
 
 Outputs (data/processed/arsenal/):
   weights.csv           coefficients, ridge strength, CV fit, scale, by cutoff and role
@@ -39,6 +42,8 @@ from sklearn.linear_model import Ridge
 from sklearn.model_selection import GroupKFold
 
 from ..data.common import PROCESSED, load_config
+from ..features.results_baseline import asof_roles
+from ..features.results_context import OUT as RESULTS, adjusted_parts, load_context
 
 STUFF = PROCESSED / "stuff"
 OUT = PROCESSED / "arsenal"
@@ -72,10 +77,11 @@ def aaa_pitches(season: int, version: str) -> pd.DataFrame:
     return d
 
 
-def pitch_type_norms(mlb: dict) -> pd.DataFrame:
+def pitch_type_norms(mlb: dict, exclude: set) -> pd.DataFrame:
     """MLB mean pitch-level Stuff+ by pitch type and season, and SD of pitcher-pitch type means."""
     rows = []
     for s, d in mlb.items():
+        d = d[~d["pitcher"].isin(exclude)]
         for pt, g in d.groupby("pitch_type_clean", observed=True):
             ptm = g.groupby("pitcher")["stuff_plus"].agg(["mean", "size"])
             ptm = ptm[ptm["size"] >= 100]
@@ -84,9 +90,10 @@ def pitch_type_norms(mlb: dict) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def exposure(mlb: dict) -> pd.DataFrame:
+def exposure(mlb: dict, exclude: set) -> pd.DataFrame:
     rows = []
     for s, d in mlb.items():
+        d = d[~d["pitcher"].isin(exclude)]
         for hand, g in d.groupby("p_throws", observed=True):
             rows.append({"season": s, "p_throws": str(hand), "w_R": (g["stand"].astype(str) == "R").mean()})
     return pd.DataFrame(rows)
@@ -157,20 +164,18 @@ def pitch_grades(p: pd.DataFrame, level: str, norms: pd.DataFrame, K: int) -> pd
 
 # ------------------------------------------------------------------ weights
 def mlb_training_rows(mlb: dict, norms, expo, cfg, exclude: set) -> pd.DataFrame:
-    app = pd.read_parquet(PROCESSED / "appearances.parquet",
-                          columns=["level", "season", "game_pk", "pitcher", "game_date", "bf", "k", "bb", "neutral_site"])
-    app = app[(app["level"] == "mlb") & ~app["neutral_site"] & ~app["pitcher"].isin(exclude)]
-    league = app.groupby("season").apply(lambda g: (g["k"].sum() - g["bb"].sum()) / g["bf"].sum(), include_groups=False)
+    ctx = load_context("mlb")
     roles = pd.read_parquet(PROCESSED / "pitcher_seasons.parquet", columns=["level", "season", "pitcher", "role"])
     roles = roles[roles["level"] == "mlb"].drop(columns="level")
     rows = []
     for s, d in mlb.items():
-        d = add_halves(d)
+        d = add_halves(d[~d["pitcher"].isin(exclude)])
         odd = components(d[d["half"] == "odd"], ["season", "pitcher"], norms, expo, cfg)
-        games = d[["pitcher", "game_pk", "half"]].drop_duplicates()
-        ev = app[app["season"] == s].merge(games[games["half"] == "even"], on=["pitcher", "game_pk"])
-        tgt = ev.groupby("pitcher").agg(bf=("bf", "sum"), k=("k", "sum"), bb=("bb", "sum")).reset_index()
-        tgt["target"] = (tgt["k"] - tgt["bb"]) / tgt["bf"] - league[s]
+        games = d.loc[d["half"] == "even", ["pitcher", "game_pk"]].drop_duplicates()
+        pa = pd.read_parquet(RESULTS / f"pa_mlb_{s}.parquet").merge(games, on=["pitcher", "game_pk"])
+        pa = adjusted_parts(pa, ctx, ("k", "bb"))
+        tgt = pa.groupby("pitcher").agg(bf=("pa", "sum"), k=("k_adj", "sum"), bb=("bb_adj", "sum")).reset_index()
+        tgt["target"] = (tgt["k"] - tgt["bb"]) / tgt["bf"]
         r = odd.merge(tgt[["pitcher", "bf", "target"]], on="pitcher")
         r = r[(r["n_pitches"] >= cfg["min_odd_pitches"]) & (r["bf"] >= cfg["min_even_bf"])]
         rows.append(r)
@@ -255,8 +260,8 @@ def main(argv=None):
     exclude = study_pitchers()
 
     mlb = {s: mlb_pitches(s) for s in MLB_SEASONS if (STUFF / f"grades_mlb_{s}.parquet").exists()}
-    norms = pitch_type_norms(mlb)
-    expo = exposure(mlb)
+    norms = pitch_type_norms(mlb, exclude)
+    expo = exposure(mlb, exclude)
     rows = mlb_training_rows(mlb, norms, expo, cfg, exclude)
     print(f"MLB training rows (pitcher-seasons): {len(rows):,}")
 
@@ -268,12 +273,13 @@ def main(argv=None):
     print(weights[["cutoff", "role", "alpha", "rows", "cv_r2"] + [f"coef_{c}" for c in COMPS]].round(4).to_string(index=False))
 
     roles = pd.read_parquet(PROCESSED / "pitcher_seasons.parquet", columns=["level", "season", "pitcher", "role"])
+    aaa_roles = asof_roles()[["season", "pitcher", "role"]]
     grades = []
     aaa_scores = []
     for t in AAA_SEASONS:
         p = aaa_pitches(t, version)
         c = components(p, ["season", "pitcher"], norms, expo, cfg)
-        c = c.merge(roles[roles["level"] == "aaa"].drop(columns="level"), on=["season", "pitcher"], how="left")
+        c = c.merge(aaa_roles, on=["season", "pitcher"], how="left")
         c["role"] = c["role"].fillna("RP")
         aaa_scores.append(score(c, weights, t, c["role"]).assign(level="aaa", version=version))
         grades.append(pitch_grades(p, "aaa", norms, cfg["shrink_pitches"]))

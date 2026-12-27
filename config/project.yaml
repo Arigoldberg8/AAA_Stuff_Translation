@@ -34,6 +34,13 @@ arsenal_score:
   scale_mean: 100
   scale_sd: 10
 
+results_context:
+  variance_passes: 3           # odd/even variance components, re-estimated this many times
+  edge_inner: 0.67             # edge (shadow) band, in units of half the zone
+  edge_outer: 1.33
+  plate_half_width_in: 10      # half the plate plus the ball
+  abs_edge_ft: 0.25            # takes this close to the side edges classify a game's zone system
+
 outcomes:
   mlb_window_bf: 150
   stuck_window_team_games: 162
@@ -43,7 +50,9 @@ selection:
 
 success:
   primary_metric: mlb_kbb_first150_season_rel_park_adj
-  min_improvement: 0.065       # reduction in out-of-sample squared error vs results-only
+  rule: ci95_excludes_zero     # two-sided 95% pitcher-clustered bootstrap interval on the improvement
+  strong_improvement: 0.065    # reduction in out-of-sample squared error labeled "strong"
+  comparison_fit: crossfit_pitcher_folds
 
 scouting_list:
   reliability_target: null     # TO DECIDE

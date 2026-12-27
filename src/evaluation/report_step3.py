@@ -34,7 +34,7 @@ def main():
     w = pd.read_csv(OUT / "weights.csv")
     cols = ["cutoff", "role", "pooled_roles", "alpha", "rows", "cv_r2"] + [f"coef_{c}" for c in COMPS]
     md += ["## 2. Arsenal Score weights (MLB, non-study pitchers)\n",
-           "Ridge regression of even-game K-BB% (minus league) on standardized odd-game components, by role. "
+           "Ridge regression of even-game K-BB% (context-adjusted, relative to league) on standardized odd-game components, by role. "
            "Coefficients are K-BB% per SD of each component. `cv_r2` is pitcher-grouped cross-validated R².\n",
            md_table(w[cols], "{:.4f}"), ""]
 

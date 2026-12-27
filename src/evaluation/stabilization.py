@@ -25,8 +25,9 @@ import pandas as pd
 
 from ..data.common import PROCESSED, load_config
 from ..features.clean import K_EVENTS, NON_PA_EVENTS
+from ..features.results_baseline import asof_roles
 from ..models.arsenal import (AAA_SEASONS, KEYS, OUT, add_halves, aaa_pitches, components, exposure,
-                              mlb_pitches, pitch_type_norms, score)
+                              mlb_pitches, pitch_type_norms, score, study_pitchers)
 from ..models.stuff_model import WHIFF, FOUL, BUNTS
 
 NS = [100, 200, 300, 400, 600, 800]
@@ -38,9 +39,9 @@ def main(argv=None):
     version = json.loads((PROCESSED / "offset_decision.json").read_text())["aaa_version"]
     weights = pd.read_csv(OUT / "weights.csv")
     mlb = {s: mlb_pitches(s) for s in AAA_SEASONS}
-    norms, expo = pitch_type_norms(mlb), exposure(mlb)
-    roles = pd.read_parquet(PROCESSED / "pitcher_seasons.parquet", columns=["level", "season", "pitcher", "role"])
-    roles = roles[roles["level"] == "aaa"].drop(columns="level")
+    out_study = study_pitchers()
+    norms, expo = pitch_type_norms(mlb, out_study), exposure(mlb, out_study)
+    roles = asof_roles()[["season", "pitcher", "role"]]
 
     rows = []
     for t in AAA_SEASONS:
