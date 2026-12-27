@@ -46,7 +46,11 @@ outcomes:
   stuck_window_team_games: 162
 
 selection:
-  ipw_trim_percentile: 99      # proposed
+  roster_lag_days: 14          # 40-man status is read this long before each half-month
+  active_days: 21              # "active" = pitched in Triple-A within this many days
+  need_days: 30                # parent-club injured-list placements counted over this window
+  ridge_alphas: [0.1, 1, 10, 100, 1000]
+  ipw_trim_percentile: 95      # proposed (step 5 report, section 4)
 
 success:
   primary_metric: mlb_kbb_first150_season_rel_park_adj

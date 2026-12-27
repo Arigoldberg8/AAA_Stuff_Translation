@@ -10,7 +10,7 @@ This project grades Triple-A arsenals with a stuff model trained on MLB pitches,
 - [x] Step 0: data pull and audits
 - [x] Steps 1-3: cleaning, level offsets, stuff model, Arsenal Score, stabilization
 - [x] Step 4: results-only baseline (context-adjusted Triple-A stat lines)
-- [ ] Step 5: call-up model and selection weights
+- [x] Step 5: call-up model and selection weights
 - [ ] Step 6: MLB-only rehearsal
 - [ ] Analysis plan frozen (`docs/analysis_plan.md`, tagged `plan-frozen`)
 - [ ] v1 locked test: Triple-A 2023-25
@@ -126,4 +126,16 @@ python -m src.evaluation.stabilization     # reliability by pitch count
 python -m src.evaluation.success_rule      # simulated pass rates for the success rule
 python -m src.evaluation.report_step3
 python -m src.evaluation.report_step4
+```
+
+## Step 5: call-up model and selection weights
+
+About three minutes. Uses the date each pitcher reached the majors, never how he pitched there. Writes `data/processed/callup/` and `docs/analysis/step5_report.md`.
+
+```bash
+python tests/test_step5_offline.py         # known effects recovered, weights undo a known selection
+python -m src.features.callup_timeline     # who was at risk of a call-up when, and what was known
+python -m src.models.callup                # call-up hazard, selection weights, stuff vs results
+python -m src.evaluation.trim_choice       # simulated effect of trimming the weights
+python -m src.evaluation.report_step5
 ```

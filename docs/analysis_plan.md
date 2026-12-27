@@ -104,18 +104,30 @@ Zone rate, edge rate, walk rate. Full command model deferred to v2.
 |---|---|---|
 | Same-period split: Triple-A odd-game stuff → even-game results | All Triple-A pitchers | Selection-free. Cleanest test |
 | First half → second half Triple-A | Pitchers still in Triple-A | Weighted for remaining in Triple-A |
-| Debut (monthly-snapshot hazard model) | All | v1: simple version; v2: full hazard model |
+| Call-up (half-month hazard model) | All pre-debut and light-MLB pitchers with 300+ pitches | Section 9. v2: richer version |
 | MLB K-BB% over the first 150 BF of the outcome stint (debut or return), season-relative, park-adjusted | Pitchers with an MLB outcome | **Primary** |
 | MLB xwOBA allowed, same window | Pitchers with an MLB outcome | Secondary |
 | Stuck: active-roster days in first 162 team games after debut (IL days excluded) | Debut cohorts with full follow-up | v2. Flag September debuts |
 
 ## 9. Selection correction
 
-- Call-up model uses only information available before the call-up: Triple-A stuff, results, age, role, organization, parent-club record. Predicted out-of-fold. It uses whether and when pitchers were called up, never how they performed in MLB, so it can be fit before the locked test is opened.
+The call-up model uses whether and when pitchers were called up, never how they performed in MLB, so it is fit before the locked test is opened.
+
+- **Population:** every pre-debut or light-MLB Triple-A pitcher-season with at least 300 usable as-of pitches, called up or not (the same rule as the study sample).
+- **At risk:** from the day after a pitcher's 300th pitch until his MLB outcome, the day his next Triple-A season reaches 300 pitches (that season then becomes his row), or the end of the following MLB season. Check: the outcomes in this timeline must be exactly the study sample.
+- **Model:** hazard of an MLB outcome, in half-month steps. Poisson regression on events with days at risk as exposure, period effects (part of the season, and first or following year), ridge penalty chosen inside training folds. Predictions are out of fold (global pitcher folds). All seasons are used; this is a model of selection, not of performance.
+- **Covariates, all as of the start of each half-month:** Arsenal Score, the six results predictors (Section 10), age and age squared, role, group, throwing hand, 40-man roster status, squares of Arsenal Score and K-BB%, both interacted with role and with 40-man status, and 40-man status in the opening weeks of the next season. (The 40-man interactions were added after a first fit overpredicted call-ups for the likeliest pitchers.)
+  - 40-man status is rebuilt from transactions and lagged 14 days, so the roster move that comes with a call-up doesn't count.
+  - Parent-club need (pitchers placed on the MLB injured list in the last 30 days), parent-club winning percentage and whether the pitcher has pitched in the last 21 days are used in the promotion question below but not in the weights: need and record affect who gets called up but say little about how he'll pitch, and would only add noise to the weights; activity can't be carried forward past a call-up.
+- **Selection probability:** for each study row, the chance that he would have had an MLB outcome at any point in his at-risk window, using his own covariates up to the call-up and holding them there afterward. Becoming a new row the next year is treated as a competing event at its average rate by period and role.
+- **Weight** = 1 / selection probability, trimmed, then scaled to mean 1.
+- **Checks reported:** calibration, overlap (how much of the population has a very low chance of being called up), balance (do the weighted study pitchers look like the whole population?), and effective sample size.
+- **Sensitivity:** the same weights from a boosted-tree hazard model.
+- **Promotion question (secondary question 2):** hazard models with (a) period, role, age, group, hand, activity and parent-club need and record; (b) a + results; (c) a + stuff; (d) a + both. Compared out of fold by log-likelihood and by within-period concordance. Hazard ratios per SD of Arsenal Score and shrunk K-BB% come from one joint model, with pitcher-bootstrap intervals. 40-man status is left out here because adding a pitcher to the 40-man is itself part of the promotion decision.
 - **Main approach:** shrink each pitcher's MLB window stats toward the season's rookie average, then equal weight per pitcher × inverse probability weight.
 - **Sensitivity:** precision weights (by BF); unweighted.
-- IPW trimmed at the **TO DECIDE (proposed: 99th)** percentile; check overlap between debuted and non-debuted.
-- Heckman two-step (parent-club pitcher injuries as excluded variable): appendix only.
+- Weights are trimmed at the **TO DECIDE (proposed: 95th)** percentile of the test sample's own weights. The proposal comes from a simulation on the real Triple-A population with invented MLB talent (step 5 report, section 4): the original proposal, the 99th, removes more bias but leaves the 385 locked outcomes worth about 145, against about 245 at the 95th.
+- Heckman two-step (parent-club pitcher injuries as the excluded variable): appendix only.
 - **Never:** set weights based on MLB results.
 
 ## 10. Validation and success criteria
@@ -163,7 +175,7 @@ Zone rate, edge rate, walk rate. Full command model deferred to v2.
 - [x] Success rule: 95% interval on the improvement excludes zero; 6.5% or more is labeled strong
 - [x] Final comparison: cross-fit by pitcher fold inside the locked sample
 - [x] Depth usage cutoff: 8%
-- [ ] IPW trim percentile
+- [ ] IPW trim percentile (proposed: 95th)
 - [ ] Reliability target for the scouting-list minimum
 - [ ] Ranking margin for the scouting list
 - [ ] Grading rules for the 2026 list
