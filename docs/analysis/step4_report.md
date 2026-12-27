@@ -130,16 +130,17 @@ Best 2026 Triple-A stat lines, pre-debut and light-MLB pitchers with 800+ as-of 
 
 ## 6. Success rule
 
-Simulated locked tests (385 outcomes, cross-fit models). `true_gain` is the real reduction in squared error from adding stuff to results. The plan's rule is `pass_interval`; the earlier rule was `pass_interval_and_strong` (also at least 6.5%). The weighted columns assume call-up weights cost 25% of the sample.
+Simulated locked tests (385 outcomes with their real numbers of MLB batters faced, cross-fit models). `true_gain` is the real reduction in squared error from adding stuff to results. The plan's rule is `pass_interval`; the earlier rule was `pass_interval_and_strong` (also at least 6.5%). The weighted columns assume call-up weights cost 25% of the sample.
 
 | true_gain | mean_measured_gain | pass_interval | pass_interval_and_strong | pass_interval_weighted | pass_interval_and_strong_weighted |
 |---|---|---|---|---|---|
-| 0.034 | 0.031 | 0.314 | 0.060 | 0.233 | 0.075 |
-| 0.047 | 0.045 | 0.583 | 0.178 | 0.418 | 0.196 |
-| 0.062 | 0.060 | 0.797 | 0.397 | 0.602 | 0.392 |
-| 0.080 | 0.077 | 0.922 | 0.644 | 0.820 | 0.626 |
-| 0.100 | 0.098 | 0.980 | 0.862 | 0.911 | 0.824 |
-| 0.123 | 0.121 | 0.995 | 0.961 | 0.969 | 0.929 |
+| 0.026 | 0.024 | 0.223 | 0.024 | 0.131 | 0.037 |
+| 0.035 | 0.033 | 0.379 | 0.065 | 0.234 | 0.087 |
+| 0.047 | 0.042 | 0.515 | 0.160 | 0.381 | 0.190 |
+| 0.060 | 0.056 | 0.745 | 0.333 | 0.551 | 0.336 |
+| 0.075 | 0.071 | 0.877 | 0.553 | 0.730 | 0.520 |
+| 0.092 | 0.090 | 0.968 | 0.800 | 0.874 | 0.735 |
+| 0.112 | 0.112 | 0.993 | 0.936 | 0.952 | 0.900 |
 
 ## 7. Arsenal Score update
 

@@ -11,7 +11,7 @@ This project grades Triple-A arsenals with a stuff model trained on MLB pitches,
 - [x] Steps 1-3: cleaning, level offsets, stuff model, Arsenal Score, stabilization
 - [x] Step 4: results-only baseline (context-adjusted Triple-A stat lines)
 - [x] Step 5: call-up model and selection weights
-- [ ] Step 6: MLB-only rehearsal
+- [x] Step 6: MLB-only rehearsal
 - [ ] Analysis plan frozen (`docs/analysis_plan.md`, tagged `plan-frozen`)
 - [ ] v1 locked test: Triple-A 2023-25
 - [ ] v2: call-up hazard model, "stuck" outcome, command model, failure analysis
@@ -139,3 +139,16 @@ python -m src.models.callup                # call-up hazard, selection weights, 
 python -m src.evaluation.trim_choice       # simulated effect of trimming the weights
 python -m src.evaluation.report_step5
 ```
+
+## Step 6: rehearsal
+
+About ten minutes, most of it the interval simulations. Writes `data/processed/rehearsal/` and `docs/analysis/step6_rehearsal.md`.
+
+```bash
+python tests/test_step6_offline.py                  # math, locks and guards
+python -m src.evaluation.interval_check             # which interval and test to trust (known truth)
+python -m src.evaluation.rehearsal                  # the locked test's code on MLB pitchers outside the study
+python -m src.evaluation.locked_test --dry-run      # real predictors, invented outcomes
+```
+
+`python -m src.evaluation.locked_test --run` is the real test. It refuses to run until the plan is tagged `plan-frozen`, if the plan, config or code changed since the tag, or if it has already been run.

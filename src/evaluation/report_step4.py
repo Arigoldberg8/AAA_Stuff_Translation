@@ -182,7 +182,7 @@ def main(argv=None):
           "Best 2026 Triple-A stat lines, pre-debut and light-MLB pitchers with 800+ as-of pitches (`kbb_adj` and `kbb_eb` are relative to the Triple-A average):", "",
           md_table(top, "{:.3f}"), "",
           "## 6. Success rule", "",
-          "Simulated locked tests (385 outcomes, cross-fit models). `true_gain` is the real reduction in squared error from adding stuff to results. "
+          "Simulated locked tests (385 outcomes with their real numbers of MLB batters faced, cross-fit models). `true_gain` is the real reduction in squared error from adding stuff to results. "
           "The plan's rule is `pass_interval`; the earlier rule was `pass_interval_and_strong` (also at least 6.5%). "
           "The weighted columns assume call-up weights cost 25% of the sample.", "",
           md_table(sr, "{:.3f}"), "",

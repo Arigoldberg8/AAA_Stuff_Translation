@@ -96,27 +96,29 @@ Balance (difference from the whole population, in SDs; 0 = matches):
 
 ## 4. Choosing the trim
 
-Simulated on the real population and call-up odds with invented MLB talent, running the comparison as planned.
+Simulated on the real population and call-up odds with invented MLB talent and the locked sample's real numbers of batters faced, running the comparison as planned.
 
 Average measured gain from adding stuff:
 
 | world | true gain | no weights | 90th | 95th | 97.5th | 99th |
 |---|---|---|---|---|---|---|
-| stuff adds nothing | 0.000 | -0.002 | -0.003 | -0.003 | -0.004 | -0.004 |
-| stuff adds | 0.069 | 0.071 | 0.067 | 0.066 | 0.065 | 0.064 |
-| stuff matters more for likely call-ups | 0.050 | 0.100 | 0.066 | 0.059 | 0.055 | 0.051 |
-| clubs know more than us | 0.069 | 0.064 | 0.059 | 0.058 | 0.057 | 0.057 |
+| stuff adds nothing | 0.000 | -0.002 | -0.003 | -0.004 | -0.004 | -0.004 |
+| stuff adds | 0.052 | 0.054 | 0.051 | 0.050 | 0.049 | 0.048 |
+| stuff matters more for likely call-ups | 0.038 | 0.075 | 0.049 | 0.044 | 0.041 | 0.037 |
+| clubs know more than us | 0.052 | 0.047 | 0.043 | 0.043 | 0.042 | 0.041 |
+| nothing, and clubs know more | 0.000 | -0.002 | -0.003 | -0.003 | -0.003 | -0.004 |
 
 Share of simulated tests that pass (95% interval above zero):
 
 | world | no weights | 90th | 95th | 97.5th | 99th |
 |---|---|---|---|---|---|
 | stuff adds nothing | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
-| stuff adds | 0.94 | 0.78 | 0.69 | 0.61 | 0.55 |
-| stuff matters more for likely call-ups | 0.99 | 0.73 | 0.57 | 0.46 | 0.39 |
-| clubs know more than us | 0.90 | 0.69 | 0.59 | 0.51 | 0.45 |
+| stuff adds | 0.81 | 0.60 | 0.51 | 0.44 | 0.39 |
+| stuff matters more for likely call-ups | 0.95 | 0.56 | 0.42 | 0.33 | 0.28 |
+| clubs know more than us | 0.72 | 0.49 | 0.41 | 0.35 | 0.32 |
+| nothing, and clubs know more | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
 
-Typical error in the measured gain, averaged over the four worlds: no weights 0.028, 90th 0.025, 95th 0.026, 97.5th 0.028, 99th 0.031.
+Typical error in the measured gain, averaged over the five worlds: no weights 0.020, 90th 0.019, 95th 0.020, 97.5th 0.022, 99th 0.025.
 
 ## 5. Do clubs promote on stuff or on results?
 

@@ -2,7 +2,8 @@
 
 Simulates the locked test as it will be run: 385 MLB outcomes, ten results
 predictors that together correlate 0.55 with MLB talent, one stuff score, the
-measured reliability of K-BB% over 150 batters, and ridge models cross-fit over
+measured reliability of K-BB% given each pitcher's real MLB batters faced
+(a quarter of the locked outcomes have 53 or fewer), and ridge models cross-fit over
 five folds. For each true gain (stuff + results vs results only, in squared
 error) it reports how often
   * the 95% interval on the improvement is above zero (the rule in the plan),
@@ -23,23 +24,25 @@ import numpy as np
 import pandas as pd
 
 from ..data.common import PROCESSED, load_config
+from .trim_choice import observe, outcome_noise
 
 A, P, LAM, REPS, WEIGHT_LOSS = 0.55, 10, 30.0, 1000, 0.75
 
 
-def true_gain(c: float, rel: float) -> float:
-    vy = 1 / rel
+def true_gain(c: float, bf, k) -> float:
+    s = bf / (bf + k)
+    vy = np.mean(s ** 2 * (1 + k / bf))
     S, b = np.array([[1, A * c], [A * c, 1]]), np.array([A, c])
-    return 1 - (vy - b @ np.linalg.solve(S, b)) / (vy - A ** 2)
+    return 1 - (vy - s.mean() ** 2 * b @ np.linalg.solve(S, b)) / (vy - s.mean() ** 2 * A ** 2)
 
 
-def draw(rng, c, n, rel):
+def draw(rng, c, n, bf, k):
     q = A ** 2 / (P * (1 - A ** 2))
     load = np.sqrt(q / (1 + q))
     T = rng.standard_normal(n)
     X = load * T[:, None] + np.sqrt(1 - load ** 2) * rng.standard_normal((n, P))
     stuff = c * T + np.sqrt(1 - c ** 2) * rng.standard_normal(n)
-    return X, stuff, T + np.sqrt((1 - rel) / rel) * rng.standard_normal(n)
+    return X, stuff, observe(T, rng.choice(bf, n), k, rng)
 
 
 def ridge_predict(X, y, W):
@@ -63,19 +66,19 @@ def one_test(rng, X, stuff, y, n_folds):
 def main(argv=None):
     argparse.ArgumentParser(description=__doc__).parse_args(argv)
     cfg = load_config()
-    rel = pd.read_csv(PROCESSED / "outcome_reliability.csv").set_index("window_bf").loc[cfg["outcomes"]["mlb_window_bf"], "reliability"]
+    bf, k = outcome_noise(cfg)
     s = pd.read_parquet(PROCESSED / "study_sample.parquet")
     n, strong, folds = int((s["split"] == "lock").sum()), cfg["success"]["strong_improvement"], cfg["folds"]["n_folds"]
     rng = np.random.default_rng(cfg["folds"]["seed"])
     rows = []
-    for c in [0.30, 0.35, 0.40, 0.45, 0.50, 0.55]:
+    for c in [0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60]:
         r = []
         for _ in range(REPS):
-            X, st, y = draw(rng, c, n, rel)
+            X, st, y = draw(rng, c, n, bf, k)
             m = int(n * WEIGHT_LOSS)
             r.append([*one_test(rng, X, st, y, folds), *one_test(rng, X[:m], st[:m], y[:m], folds)])
         g, z, gw, zw = np.array(r).T
-        rows.append({"true_gain": true_gain(c, rel), "mean_measured_gain": g.mean(),
+        rows.append({"true_gain": true_gain(c, bf, k), "mean_measured_gain": g.mean(),
                      "pass_interval": (z > 1.96).mean(), "pass_interval_and_strong": ((z > 1.96) & (g >= strong)).mean(),
                      "pass_interval_weighted": (zw > 1.96).mean(),
                      "pass_interval_and_strong_weighted": ((zw > 1.96) & (gw >= strong)).mean()})

@@ -50,7 +50,14 @@ selection:
   active_days: 21              # "active" = pitched in Triple-A within this many days
   need_days: 30                # parent-club injured-list placements counted over this window
   ridge_alphas: [0.1, 1, 10, 100, 1000]
-  ipw_trim_percentile: 95      # proposed (step 5 report, section 4)
+  ipw_trim_percentile: 95      # step 5 report, section 4
+
+comparison:
+  ridge_alphas: [1, 3, 10, 30, 100, 300, 1000]
+  bootstrap: 2000
+  interval: C                  # set by src.evaluation.interval_check (rule in the plan, section 10)
+  other_fold_seeds: 20
+  same_period_min_even_bf: 50
 
 success:
   primary_metric: mlb_kbb_first150_season_rel_park_adj

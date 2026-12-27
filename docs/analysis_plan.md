@@ -24,11 +24,11 @@
   - Each MLB outcome counts once, assigned to the pitcher's last Triple-A season before it.
   - A pitcher can have two outcomes (a debut, then a return), so tests and intervals are clustered by pitcher.
 - **No development cohort.** Every Triple-A-to-MLB outcome is held for the locked test. Choices that would otherwise be tuned on outcomes are made without them:
-  - **Rehearsal:** the full pipeline (stuff model, Arsenal Score, shrinkage, comparison, bootstrap) is run end to end on MLB-only data: predict a pitcher's next-season MLB K-BB% from his current MLB season (2021–25). This catches bugs and checks the machinery without touching study outcomes.
+  - **Rehearsal:** the locked test's own code is run end to end on MLB pitchers outside the study: predict next season's K-BB% (first 150 batters) from this season's stuff and results, for seasons 2021–25. Pitchers with 1–130 prior MLB batters play the part of light-MLB pitchers, and the weights correct for who pitches again the next season. This catches bugs and checks the machinery without touching study outcomes. The locked-test script is then run on the real study predictors with invented outcomes.
   - **Offset decision** (apply level offsets or not): made by comparing non-study pitchers' Triple-A and MLB grades, with no outcomes used (Section 5).
 - **Locked test 1:** Triple-A 2023–25 (about 385 outcomes: about 300 pre-debut, 85 light MLB). Opened once, at the end of v1. Results are also reported for each season separately.
 - **Locked test 2 (forward):** Triple-A 2026. List committed before 2027 Opening Day, graded after the 2027 season.
-- **Secondary analysis:** pre-debut pitchers only (about 300 outcomes; detects about a 7–8% gain).
+- **Secondary analysis:** pre-debut pitchers only (about 300 outcomes).
 - Design chosen from the power analysis in `docs/analysis/step1_report.md` (Section 6).
 
 ## 3. Data
@@ -102,12 +102,14 @@ Zone rate, edge rate, walk rate. Full command model deferred to v2.
 
 | Outcome | Sample | Notes |
 |---|---|---|
-| Same-period split: Triple-A odd-game stuff → even-game results | All Triple-A pitchers | Selection-free. Cleanest test |
-| First half → second half Triple-A | Pitchers still in Triple-A | Weighted for remaining in Triple-A |
+| Same-period split: Triple-A odd-game stuff and results → even-game K-BB% | Triple-A pre-debut and light-MLB pitchers with 300+ as-of pitches | Selection-free. Cleanest test. Same comparison code, no weights, at least 50 even-game batters |
+| First half → second half Triple-A | Pitchers still in Triple-A | v2. The same-period split answers the same question without selection |
 | Call-up (half-month hazard model) | All pre-debut and light-MLB pitchers with 300+ pitches | Section 9. v2: richer version |
 | MLB K-BB% over the first 150 BF of the outcome stint (debut or return), season-relative, park-adjusted | Pitchers with an MLB outcome | **Primary** |
 | MLB xwOBA allowed, same window | Pitchers with an MLB outcome | Secondary |
 | Stuck: active-roster days in first 162 team games after debut (IL days excluded) | Debut cohorts with full follow-up | v2. Flag September debuts |
+
+**How the MLB outcome is built.** The first 150 MLB batters from the outcome date on, through the end of the season after the Triple-A season. K and BB are context-adjusted (Section 4) and relative to the league, then shrunk toward the average study pitcher in the same outcome season: (adjusted total + k × average) / (batters + k), with k from the MLB context fits. There is no minimum number of batters; short stints are pulled most of the way to the average. xwOBA is built the same way.
 
 ## 9. Selection correction
 
@@ -124,9 +126,9 @@ The call-up model uses whether and when pitchers were called up, never how they 
 - **Checks reported:** calibration, overlap (how much of the population has a very low chance of being called up), balance (do the weighted study pitchers look like the whole population?), and effective sample size.
 - **Sensitivity:** the same weights from a boosted-tree hazard model.
 - **Promotion question (secondary question 2):** hazard models with (a) period, role, age, group, hand, activity and parent-club need and record; (b) a + results; (c) a + stuff; (d) a + both. Compared out of fold by log-likelihood and by within-period concordance. Hazard ratios per SD of Arsenal Score and shrunk K-BB% come from one joint model, with pitcher-bootstrap intervals. 40-man status is left out here because adding a pitcher to the 40-man is itself part of the promotion decision.
-- **Main approach:** shrink each pitcher's MLB window stats toward the season's rookie average, then equal weight per pitcher × inverse probability weight.
+- **Main approach:** shrink each pitcher's MLB window stats toward the average study pitcher that season (Section 8), then equal weight per pitcher × inverse probability weight.
 - **Sensitivity:** precision weights (by BF); unweighted.
-- Weights are trimmed at the **TO DECIDE (proposed: 95th)** percentile of the test sample's own weights. The proposal comes from a simulation on the real Triple-A population with invented MLB talent (step 5 report, section 4): the original proposal, the 99th, removes more bias but leaves the 385 locked outcomes worth about 145, against about 245 at the 95th.
+- Weights are trimmed at the **95th** percentile of the test sample's own weights. Chosen by simulation on the real Triple-A population with invented MLB talent (step 5 report, section 4). The 99th removes more bias but leaves the 385 locked outcomes worth about 145, against about 245 at the 95th.
 - Heckman two-step (parent-club pitcher injuries as the excluded variable): appendix only.
 - **Never:** set weights based on MLB results.
 
@@ -138,13 +140,17 @@ The call-up model uses whether and when pitchers were called up, never how they 
   - **Stuff-only** adds the Arsenal Score. **Both** adds the Arsenal Score to the results-only model.
   - For the secondary outcome (xwOBA allowed), results-only also includes home runs per ball in play, xwOBA on contact and xwOBA per plate appearance.
 - **How the comparison is fit** (needed because there is no development cohort): cross-fitting inside the locked sample. Ridge regression is fit on the pitchers in four of the five global folds and predicts the fifth, rotating through all five. Predictors are standardized and the ridge strength is chosen inside the training folds only (pitcher-grouped CV). The main weights (Section 9) are used for fitting and scoring. A pitcher with two outcomes is always in one fold. Robustness: repeated with 20 other fold assignments.
+- **By season and for pre-debut pitchers only:** computed from the same out-of-fold predictions, not refit.
+- **Interval:** pitcher-clustered bootstrap with 2,000 resamples. Three versions are compared by simulation with a known truth: (A) resample pitchers and keep their out-of-fold predictions; (B) resample and refit the whole cross-fit, percentile interval; (C) refit as in B, estimate ± 1.96 bootstrap SDs. Rule: among versions with a false-alarm rate of at most 2.5% when stuff adds nothing, use the one whose coverage is closest to 95%. The choice is recorded in `config/project.yaml` before the freeze.
 - **Improvement** = 1 − weighted squared error of "both" / weighted squared error of "results-only", on the out-of-fold predictions.
 - **Primary success criterion:** on the 2023–25 locked test, the two-sided 95% pitcher-clustered bootstrap interval on the improvement excludes zero. An improvement of at least **6.5%** is labeled **strong**.
-  - Changed before the freeze, with no study outcomes seen: the earlier rule required both an improvement of at least 6.5% and an interval above zero. Under that rule a true gain of about 6% would pass only about 4 times in 10 (table in `docs/analysis/step4_report.md`).
+  - Changed before the freeze, with no study outcomes seen: the earlier rule required both an improvement of at least 6.5% and an interval above zero. Under that rule a true gain of about 6% would pass only about 1 time in 3 (table in `docs/analysis/step4_report.md`).
+  - **PROPOSED, not yet approved:** test *whether* stuff adds anything with its weight in the combined model, and use the improvement to say *how much*. Pass = the 98% pitcher-bootstrap interval on the Arsenal Score's coefficient is above zero (fit without the ridge penalty, everything else in the combined model held fixed) and the measured improvement is positive. In simulation (step 6 report) this passes about 92% of the time when stuff truly adds 5%, with 1.7% false alarms; the rule in force passes about 30% of the time, with none. "Strong" stays at an improvement of 6.5% or more.
+- **Guards:** the locked-test script runs only with a `plan-frozen` tag, only if the plan, config and code are unchanged since that tag, and only once.
 - **Robustness:** direction must agree across weighted/unweighted, the same-period split, 2023, 2024 and 2025 separately, and pre-debut only. Disagreement is reported as fragility.
 - **Secondary checks:** MLB stuff grades vs FanGraphs Stuff+; stuck model AUC/Brier (v2).
 - **Stabilization (descriptive, Triple-A only):** for N = 100, 200, 300, 400, 600 and 800 pitches, take pitcher-seasons with at least N pre-outcome pitches in both odd- and even-numbered games, use the first N pitches of each half, and report the correlation between halves for Arsenal Score, usage-weighted Stuff+, whiff rate per swing and K-BB% (plate appearances ending on those pitches).
-- **Power check:** done (step 1 report; success rule and cross-fitting checked by simulation in the step 4 report), with outcome reliability estimated only from MLB debuts outside the Triple-A pool. Disclosure: an earlier draft computed it on all 2020+ debuts, which included study pitchers; only the aggregate reliability, mean and SD of K-BB% were seen, nothing linking outcomes to predictors.
+- **Power check:** done (step 1 report; its figures and the first step 4 and 5 simulations assumed every outcome covers 150 batters, but a quarter of the locked outcomes cover 53 or fewer, so step 6 supersedes them; success rule and cross-fitting checked by simulation in the step 4 report), with outcome reliability estimated only from MLB debuts outside the Triple-A pool. Disclosure: an earlier draft computed it on all 2020+ debuts, which included study pitchers; only the aggregate reliability, mean and SD of K-BB% were seen, nothing linking outcomes to predictors.
 
 ## 11. Leakage rules
 
@@ -175,7 +181,7 @@ The call-up model uses whether and when pitchers were called up, never how they 
 - [x] Success rule: 95% interval on the improvement excludes zero; 6.5% or more is labeled strong
 - [x] Final comparison: cross-fit by pitcher fold inside the locked sample
 - [x] Depth usage cutoff: 8%
-- [ ] IPW trim percentile (proposed: 95th)
+- [x] IPW trim percentile: 95th
 - [ ] Reliability target for the scouting-list minimum
 - [ ] Ranking margin for the scouting list
 - [ ] Grading rules for the 2026 list

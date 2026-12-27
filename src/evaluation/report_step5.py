@@ -128,10 +128,10 @@ def main(argv=None):
          "`effective_outcomes` is what the 385 locked outcomes are worth after weighting. Differences are between called-up pitchers and the whole population, in SDs, averaged over the covariates below.", "",
          md_table(trims, "{:.2f}"), "", "Balance (difference from the whole population, in SDs; 0 = matches):", "", md_table(pd.DataFrame(bal), "{:+.2f}"), "",
          "## 4. Choosing the trim", "",
-         "Simulated on the real population and call-up odds with invented MLB talent, running the comparison as planned.", "",
+         "Simulated on the real population and call-up odds with invented MLB talent and the locked sample's real numbers of batters faced, running the comparison as planned.", "",
          "Average measured gain from adding stuff:", "", md_table(simm.reset_index(), "{:.3f}"), "",
          "Share of simulated tests that pass (95% interval above zero):", "", md_table(simt.reset_index(), "{:.2f}"), "",
-         "Typical error in the measured gain, averaged over the four worlds: " + ", ".join(f"{k} {v:.3f}" for k, v in rmse.items() if k != "none") + ".", "",
+         "Typical error in the measured gain, averaged over the five worlds: " + ", ".join(f"{k} {v:.3f}" for k, v in rmse.items() if k != "none") + ".", "",
          "## 5. Do clubs promote on stuff or on results?", "",
          f"**Mostly on results.** Among pitchers at risk at the same time, one SD more K-BB% multiplies the call-up rate by {a['kbb_hr']:.2f} "
          f"[{a['kbb_lo']:.2f}, {a['kbb_hi']:.2f}]; one SD more Arsenal Score multiplies it by {a['stuff_hr']:.2f} [{a['stuff_lo']:.2f}, {a['stuff_hi']:.2f}], with the other held fixed.", "",
