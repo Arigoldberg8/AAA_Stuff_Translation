@@ -72,7 +72,7 @@ def main(argv=None):
         s = np.array(test)
         tests.append({"world": name, "true_gain": truth, "gain interval A": np.mean(g[:, 1] > 0), "gain interval B": np.mean(g[:, 3] > 0),
                       "gain interval C": np.mean(g[:, 5] > 0), "stuff weight, 95%": np.mean(s[:, 0] > 0), "stuff weight, 98%": np.mean(s[:, 1] > 0),
-                      "stuff weight, 99%": np.mean(s[:, 2] > 0), "stuff weight, 99%, and gain > 0": np.mean((s[:, 2] > 0) & (s[:, 4] > 0)),
+                      "stuff weight, 99%": np.mean(s[:, 2] > 0), "SUCCESS RULE: weight 98%, gain > 0": np.mean((s[:, 1] > 0) & (s[:, 4] > 0)),
                       "Clark-West, z > 2.33": np.mean(s[:, 3] > 2.33)})
         print(name, "done", flush=True)
         for i, m in enumerate("ABC"):

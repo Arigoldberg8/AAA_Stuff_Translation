@@ -61,10 +61,15 @@ comparison:
 
 success:
   primary_metric: mlb_kbb_first150_season_rel_park_adj
-  rule: ci95_excludes_zero     # two-sided 95% pitcher-clustered bootstrap interval on the improvement
+  rule: stuff_weight_above_zero_and_gain_positive   # plan, section 10
+  weight_interval: 98          # pitcher-bootstrap interval on the Arsenal Score's weight in the combined model
   strong_improvement: 0.065    # reduction in out-of-sample squared error labeled "strong"
   comparison_fit: crossfit_pitcher_folds
 
 scouting_list:
-  reliability_target: null     # TO DECIDE
-  ranking_margin: null         # TO DECIDE
+  min_pitches: 300             # Arsenal Score reliability 0.92
+  gap_sd: 1.0                  # stuff minus results, in SDs within role
+  min_probability: 0.80        # from 1,000 game-level resamples
+  bootstrap: 1000
+  grade_min_mlb_bf: 50
+  grade_min_aaa_bf: 100

@@ -86,7 +86,7 @@ def small_samples(t: pd.DataFrame, cfg: dict, n: int) -> pd.DataFrame:
         d["weight"] = trim_weights(d["ipw"], cfg["selection"]["ipw_trim_percentile"])
         c = Comparison(d, sets, cfg["comparison"]["ridge_alphas"]).bootstrap(300, rng)
         rows.append((c.gain(), c.gain_interval(cfg["comparison"]["interval"])[0] > 0, c.stuff_coefficient()["lo98"] > 0 and c.gain() > 0))
-    return pd.DataFrame(rows, columns=["gain", "current", "proposed"])
+    return pd.DataFrame(rows, columns=["gain", "interval", "passed"])
 
 
 def main(argv=None):
@@ -116,7 +116,7 @@ def main(argv=None):
           f"gain {sg:.1%} [{si[0]:.1%}, {si[1]:.1%}], weight on stuff {100 * ss['estimate']:+.2f} points per SD, 98% interval [{100 * ss['lo98']:+.2f}, {100 * ss['hi98']:+.2f}].", "",
           "## At the locked test's size", "",
           f"{DRAWS} random subsamples of about 385 outcomes: the middle 95% of measured gains runs from {sm['gain'].quantile(.025):.1%} to {sm['gain'].quantile(.975):.1%}. "
-          f"The rule in force would pass {sm['current'].mean():.0%} of them, the proposed rule {sm['proposed'].mean():.0%}.", "",
+          f"The success rule would pass {sm['passed'].mean():.0%} of them. (The rule it replaced, an interval on the gain above zero, would pass {sm['interval'].mean():.0%}.)", "",
           "## Choosing the interval and the test", "",
           "Simulated worlds with a known truth (real Triple-A population and call-up odds, invented MLB talent, realistic batters faced). "
           "`coverage` is how often a 95% interval contains the world's average estimate.", "",

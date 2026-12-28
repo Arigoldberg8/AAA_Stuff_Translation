@@ -65,6 +65,18 @@ def predictors(cfg) -> pd.DataFrame:
     return t.reset_index(drop=True)
 
 
+def playing_time_check(t: pd.DataFrame) -> None:
+    """Batter counts only: the outcome windows and prior MLB batters must match the ones
+    counted independently in step 1. Reads no strikeouts, walks or contact."""
+    s = pd.read_parquet(PROCESSED / "study_sample.parquet").set_index(["season", "pitcher"])
+    want = s.reindex(pd.MultiIndex.from_frame(t[["season", "pitcher"]]))
+    w = windows(t[["season", "pitcher", "start", "end"]], count_only=True).set_index(["season", "pitcher"])["bf"]
+    got = w.reindex(want.index).fillna(0)
+    if not np.array_equal(got.to_numpy(float), want["window_bf"].to_numpy(float)):
+        raise SystemExit(f"outcome windows disagree with step 1 for {(got != want['window_bf']).sum()} rows")
+    print(f"playing-time check: all {len(t)} outcome windows match step 1 ({int(got.sum()):,} MLB batters)")
+
+
 def invent(t: pd.DataFrame, cfg: dict, effect: float, rng) -> pd.DataFrame:
     """Made-up outcomes (stuff matters by `effect`) and made-up prior MLB stats."""
     bf, k = outcome_noise(cfg)
@@ -91,13 +103,14 @@ def main(argv=None):
         out = PROCESSED / "rehearsal"
         out.mkdir(parents=True, exist_ok=True)
         base, lines = predictors(cfg), []
+        playing_time_check(base)
         for name, effect in [("effect", 0.36), ("none", 0.0)]:
             rng = np.random.default_rng(11)
             r = run(invent(base, cfg, effect, rng), same_period_table("aaa", invent=rng), cfg)
             text = "\n".join(render(r, f"DRY RUN: invented outcomes ({name})", [stamp, "", "Every outcome here is made up. These numbers mean nothing."]))
             (out / f"dry_run_{name}.md").write_text(text)
             lines.append({"invented": name, "outcomes": r["n"], "effective_n": round(r["effective_n"]), "gain": r["gain"],
-                          "weight_lo98": r["stuff"]["lo98"], "pass_current": bool(r["pass_current"]), "pass_proposed": bool(r["pass_proposed"])})
+                          "weight_lo98": r["stuff"]["lo98"], "passed": bool(r["passed"])})
         d = pd.DataFrame(lines)
         d.to_csv(out / "dry_run.csv", index=False)
         print("dry run finished; every outcome was invented\n", d.round(4).to_string(index=False))
@@ -105,6 +118,7 @@ def main(argv=None):
 
     commit = check_guards()
     t = predictors(cfg)
+    playing_time_check(t)
     t = t.merge(prior_mlb(t[["season", "pitcher"]], unlock_study=True), on=["season", "pitcher"])
     for c in PRIOR_MLB_FEATURES:
         t[c] = t[c] * t["is_light_mlb"]
@@ -120,7 +134,7 @@ def main(argv=None):
     text = "\n".join(render(r, "Locked test: Triple-A 2023-25", [stamp, "", f"Plan frozen at commit `{commit[:10]}`. Run once."]))
     REPORT.write_text(text)
     RESULT.write_text(json.dumps({"plan_commit": commit, "gain": r["gain"], "interval": list(map(float, r["interval"])),
-                                  "stuff": r["stuff"], "pass_current": bool(r["pass_current"]), "pass_proposed": bool(r["pass_proposed"])}, indent=2))
+                                  "stuff": r["stuff"], "passed": bool(r["passed"]), "strong": bool(r["strong"])}, indent=2))
     print(text)
 
 

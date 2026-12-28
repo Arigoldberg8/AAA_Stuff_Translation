@@ -52,11 +52,9 @@ def run(t: pd.DataFrame, same: pd.DataFrame, cfg: dict) -> dict:
         t["alt"] = t["pitcher"].map(dict(zip(r.permutation(ids), np.arange(len(ids)) % cfg["folds"]["n_folds"])))
         alt.append(Comparison(t, sets, alphas, fold="alt").gain())
     out["alt_folds"] = np.array(alt)
-    # success, under the rule in force and the proposed one
-    strong = out["gain"] >= cfg["success"]["strong_improvement"]
-    out["pass_current"] = out["interval"][0] > 0
-    out["pass_proposed"] = out["stuff"]["lo98"] > 0 and out["gain"] > 0
-    out["strong"] = strong
+    # success rule (plan, section 10): stuff's weight above zero, and a positive gain
+    out["passed"] = out["stuff"][f"lo{cfg['success']['weight_interval']}"] > 0 and out["gain"] > 0
+    out["strong"] = out["passed"] and out["gain"] >= cfg["success"]["strong_improvement"]
     dirs = out["table"].loc[1:, "gain"]
     out["fragile"] = [n for n, g in zip(out["table"].loc[1:, "comparison"], dirs) if np.sign(g) != np.sign(out["gain"])]
     return out
@@ -67,11 +65,10 @@ def render(r: dict, title: str, intro: list[str]) -> list[str]:
     pp = lambda x: f"{100 * x:+.2f}"
     return [f"# {title}", "", *intro, "",
             f"{r['n']} outcomes from {r['pitchers']} pitchers, worth about {r['effective_n']:.0f} after weighting.", "",
-            f"- **Gain from adding stuff to results:** {r['gain']:.1%} [{lo:.1%}, {hi:.1%}] lower squared error.",
+            f"- **How much stuff adds to results:** {r['gain']:.1%} lower squared error, 95% interval [{lo:.1%}, {hi:.1%}].",
             f"- **Weight on stuff in the combined model:** {pp(s['estimate'])} points of K-BB% per SD of Arsenal Score, 98% interval [{pp(s['lo98'])}, {pp(s['hi98'])}].",
-            f"- **Rule in force** (interval on the gain above zero): {'PASS' if r['pass_current'] else 'no pass'}. "
-            f"**Proposed rule** (weight on stuff above zero at the 98% level, gain positive): {'PASS' if r['pass_proposed'] else 'no pass'}. "
-            f"Gain of 6.5% or more (strong): {'yes' if r['strong'] else 'no'}.",
+            f"- **Success rule** (weight on stuff above zero at the 98% level, and a positive gain): **{'PASS' if r['passed'] else 'no pass'}**. "
+            f"Strong (gain of 6.5% or more): {'yes' if r['strong'] else 'no'}.",
             f"- **Stuff alone vs results alone:** {r['stuff_vs_results'][0]:.1%} [{r['stuff_vs_results'][1]:.1%}, {r['stuff_vs_results'][2]:.1%}] (positive = stuff alone predicts better).",
             "- **Share of outcome variance explained, out of fold:** " + ", ".join(f"{k} {v:.1%}" for k, v in r["r2"].items()) + ".", "",
             md_table(r["table"], "{:.3f}"), "",

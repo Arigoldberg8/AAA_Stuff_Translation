@@ -12,7 +12,7 @@ This project grades Triple-A arsenals with a stuff model trained on MLB pitches,
 - [x] Step 4: results-only baseline (context-adjusted Triple-A stat lines)
 - [x] Step 5: call-up model and selection weights
 - [x] Step 6: MLB-only rehearsal
-- [ ] Analysis plan frozen (`docs/analysis_plan.md`, tagged `plan-frozen`)
+- [x] Step 7: settings for the 2026 list; analysis plan final (`docs/analysis_plan.md`, in force once tagged `plan-frozen`)
 - [ ] v1 locked test: Triple-A 2023-25
 - [ ] v2: call-up hazard model, "stuck" outcome, command model, failure analysis
 - [ ] v3: 2026 Triple-A list committed before 2027 Opening Day, graded after 2027
@@ -150,5 +150,20 @@ python -m src.evaluation.interval_check             # which interval and test to
 python -m src.evaluation.rehearsal                  # the locked test's code on MLB pitchers outside the study
 python -m src.evaluation.locked_test --dry-run      # real predictors, invented outcomes
 ```
+
+## Step 7: list settings and the freeze
+
+```bash
+python -m src.evaluation.list_settings     # counts behind the 2026 list settings, no names
+```
+
+Then commit and tag the plan:
+
+```bash
+git tag -a plan-frozen -m "Analysis plan frozen before the locked test"
+git push && git push origin plan-frozen
+```
+
+## The locked test
 
 `python -m src.evaluation.locked_test --run` is the real test. It refuses to run until the plan is tagged `plan-frozen`, if the plan, config or code changed since the tag, or if it has already been run.

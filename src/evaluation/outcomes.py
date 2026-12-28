@@ -14,14 +14,19 @@ from ..features.results_context import OUT, SEASONS, adjusted_parts, load_contex
 OUTCOME_RATES = ("k", "bb", "xwoba")
 
 
-def windows(rows: pd.DataFrame, unlock_study: bool = False) -> pd.DataFrame:
-    """rows: season, pitcher, start, end. Adjusted totals over the first window of batters."""
-    if not unlock_study and set(rows["pitcher"]) & study_pitchers():
+def windows(rows: pd.DataFrame, unlock_study: bool = False, count_only: bool = False) -> pd.DataFrame:
+    """rows: season, pitcher, start, end. Adjusted totals over the first window of batters.
+    count_only returns batters faced and never loads a result."""
+    if not unlock_study and not count_only and set(rows["pitcher"]) & study_pitchers():
         raise PermissionError("MLB outcomes of study pitchers stay locked until the locked test")
     size, ctx, want = load_config()["outcomes"]["mlb_window_bf"], load_context("mlb"), set(rows["pitcher"])
     parts = []
     for s in SEASONS["mlb"]:
         if s < rows["start"].min().year or s > rows["end"].max().year:
+            continue
+        if count_only:
+            pa = pd.read_parquet(OUT / f"pa_mlb_{s}.parquet", columns=["pitcher", "season", "game_date", "game_pk", "at_bat_number", "pa"])
+            parts.append(pa[pa["pitcher"].isin(want)])
             continue
         pa = pd.read_parquet(OUT / f"pa_mlb_{s}.parquet")
         pa = pa[pa["pitcher"].isin(want)]
@@ -34,6 +39,8 @@ def windows(rows: pd.DataFrame, unlock_study: bool = False) -> pd.DataFrame:
     m = m[(m["d"] >= m["start"]) & (m["d"] <= m["end"])].sort_values(["season", "pitcher", "d", "game_pk", "at_bat_number"])
     done = m.groupby(["season", "pitcher"])["pa"].cumsum() - m["pa"]
     m = m[done < size]
+    if count_only:
+        return m.groupby(["season", "pitcher"])["pa"].sum().rename("bf").reset_index()
     g = m.groupby(["season", "pitcher"]).agg(
         bf=("pa", "sum"), xw_d=("xw_d", "sum"), k_adj=("k_adj", "sum"), bb_adj=("bb_adj", "sum"),
         xwoba_adj=("xwoba_adj", "sum"), outcome_season=("outcome_season", "first")).reset_index()
