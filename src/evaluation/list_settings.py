@@ -33,15 +33,16 @@ from ..models.arsenal import aaa_pitches, components, exposure, mlb_pitches, pit
 BOOT = 200
 
 
-def eligible(rows: pd.DataFrame) -> pd.DataFrame:
-    """2026 pitchers in the population with no MLB outcome by the end of 2026."""
-    return rows[(rows["season"] == 2026) & ~rows["selected"]]
+def eligible(rows: pd.DataFrame, season: int = 2026) -> pd.DataFrame:
+    """Pitchers in that season's population with no MLB outcome by the end of it."""
+    r = rows[rows["season"] == season]
+    return r[~(r["selected"] & (r["mlb_outcome_start"].dt.year == season))]
 
 
-def gap_draws(rows: pd.DataFrame, cfg: dict, n_boot: int = BOOT, seed: int = 1) -> tuple[pd.Series, np.ndarray]:
+def gap_draws(rows: pd.DataFrame, cfg: dict, n_boot: int = BOOT, seed: int = 1, season: int = 2026) -> tuple[pd.Series, np.ndarray]:
     """Point gap and bootstrap gaps (pitchers x draws): stuff minus results, each in SDs
     among eligible pitchers of the same role. Whole games are resampled."""
-    s, rng = 2026, np.random.default_rng(seed)
+    s, rng = season, np.random.default_rng(seed)
     ids = rows["pitcher"].to_numpy()
     version = json.loads((PROCESSED / "offset_decision.json").read_text())["aaa_version"]
     mlb, study = {s: mlb_pitches(s)}, study_pitchers()

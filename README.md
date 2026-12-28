@@ -13,9 +13,10 @@ This project grades Triple-A arsenals with a stuff model trained on MLB pitches,
 - [x] Step 5: call-up model and selection weights
 - [x] Step 6: MLB-only rehearsal
 - [x] Step 7: settings for the 2026 list; analysis plan final (`docs/analysis_plan.md`, in force once tagged `plan-frozen`)
-- [ ] v1 locked test: Triple-A 2023-25
+- [x] v1 locked test: Triple-A 2023-25, opened once on 2026-12-27. **Did not pass** (`docs/analysis/locked_test.md`)
+- [x] 2026 list and predictions saved for grading after 2027 (`docs/scouting/`)
 - [ ] v2: call-up hazard model, "stuck" outcome, command model, failure analysis
-- [ ] v3: 2026 Triple-A list committed before 2027 Opening Day, graded after 2027
+- [ ] v3: grade the 2026 list and run the forward test after the 2027 season
 
 ## Structure
 
@@ -167,3 +168,15 @@ git push && git push origin plan-frozen
 ## The locked test
 
 `python -m src.evaluation.locked_test --run` is the real test. It refuses to run until the plan is tagged `plan-frozen`, if the plan, config or code changed since the tag, or if it has already been run.
+
+## Step 8: the 2026 list
+
+About six minutes. Needs the locked test's output. Writes `docs/scouting/` and `docs/analysis/step8_past_lists.md`.
+
+```bash
+python tests/test_step8_offline.py
+python -m src.evaluation.scouting_list     # the list, every 2026 projection, the frozen models
+python -m src.evaluation.grade_list        # exploratory: how the 2023 and 2024 lists would have done
+```
+
+The list is tagged `list-2026` before 2027 Opening Day and graded after the season by the rules in Section 12 of the plan.

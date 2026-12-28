@@ -5,6 +5,7 @@ data/processed/
 *.parquet
 *.csv
 !data/README.md
+!docs/scouting/*.csv
 
 # Python
 __pycache__/
